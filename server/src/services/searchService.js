@@ -1,5 +1,5 @@
 import { getEmbeddedChunks } from '../storage/itemRepository.js'
-import { createEmbeddings } from './embeddingService.js'
+import { createQueryEmbedding } from './embeddingService.js'
 
 function cosineSimilarity(left, right) {
   if (left.length !== right.length || left.length === 0) return -1
@@ -21,8 +21,7 @@ export async function searchChunks(query, limit = 4) {
   const chunks = getEmbeddedChunks()
   if (chunks.length === 0) return []
 
-  const { embeddings } = await createEmbeddings([query])
-  const queryEmbedding = embeddings[0]
+  const { embedding: queryEmbedding } = await createQueryEmbedding(query)
 
   return chunks
     .map(({ embedding, ...chunk }) => ({

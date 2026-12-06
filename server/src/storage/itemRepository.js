@@ -63,6 +63,14 @@ const countPendingEmbeddings = database.prepare(`
   SELECT COUNT(*) AS count FROM chunks WHERE embedding_status != 'ready'
 `)
 
+const invalidateEmbeddings = database.prepare(`
+  UPDATE chunks
+  SET embedding_json = NULL,
+      embedding_model = NULL,
+      embedding_status = 'pending'
+  WHERE embedding_status = 'ready' AND embedding_model != ?
+`)
+
 const createItemTransaction = database.transaction(({ type, title, content, sourceUrl = null }) => {
   const createdAt = new Date().toISOString()
   const result = insertItem.run({ type, title, content, sourceUrl, createdAt })
@@ -147,6 +155,10 @@ export function getEmbeddedChunks() {
 
 export function getPendingEmbeddingCount() {
   return countPendingEmbeddings.get().count
+}
+
+export function invalidateEmbeddingsForModel(model) {
+  return invalidateEmbeddings.run(model).changes
 }
 
 const updateEmbedding = database.prepare(`

@@ -238,7 +238,7 @@ function App() {
             <span aria-hidden="true">↗</span>
           </button>
           <p className="privacy-note">
-            With an API key configured, saved chunks are sent to OpenAI to create embeddings.
+            With a Gemini API key configured, saved chunks are sent to Google to create embeddings.
           </p>
         </form>
       </section>

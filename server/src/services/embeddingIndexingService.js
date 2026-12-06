@@ -1,13 +1,17 @@
-import { getPendingChunks, saveChunkEmbeddings } from '../storage/itemRepository.js'
-import { createEmbeddings } from './embeddingService.js'
+import { getPendingChunks, invalidateEmbeddingsForModel, saveChunkEmbeddings } from '../storage/itemRepository.js'
+import { createEmbeddings, getEmbeddingModel } from './embeddingService.js'
 
 export async function embedPendingChunks(itemId = null) {
+  invalidateEmbeddingsForModel(getEmbeddingModel())
   const pendingChunks = getPendingChunks(itemId)
   if (pendingChunks.length === 0) {
-    return { embeddedChunks: 0, model: process.env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small' }
+    return { embeddedChunks: 0, model: getEmbeddingModel() }
   }
 
-  const { model, embeddings } = await createEmbeddings(pendingChunks.map((chunk) => chunk.content))
+  const { model, embeddings } = await createEmbeddings(
+    pendingChunks.map((chunk) => chunk.content),
+    'RETRIEVAL_DOCUMENT',
+  )
   saveChunkEmbeddings(pendingChunks.map((chunk, index) => ({
     id: chunk.id,
     embedding: embeddings[index],

@@ -1,6 +1,6 @@
 import { Router } from 'express'
-import { createItem, getItemChunks, getItems, getPendingEmbeddingCount } from '../storage/itemRepository.js'
-import { EmbeddingConfigurationError } from '../services/embeddingService.js'
+import { createItem, getItemChunks, getItems, getPendingEmbeddingCount, invalidateEmbeddingsForModel } from '../storage/itemRepository.js'
+import { EmbeddingConfigurationError, getEmbeddingModel } from '../services/embeddingService.js'
 import { embedPendingChunks } from '../services/embeddingIndexingService.js'
 import { fetchPageContent, UrlIngestionError } from '../services/urlContentService.js'
 import { searchChunks } from '../services/searchService.js'
@@ -11,9 +11,9 @@ const MAX_NOTE_LENGTH = 50_000
 async function saveItemAndMaybeEmbed(itemData) {
   const item = createItem(itemData)
   let embeddedChunkCount = 0
-  let embeddingWarning = 'Saved locally. Add your OpenAI API key to generate embeddings.'
+  let embeddingWarning = 'Saved locally. Add your Gemini API key to generate embeddings.'
 
-  if (process.env.OPENAI_API_KEY) {
+  if (process.env.GEMINI_API_KEY) {
     embeddingWarning = ''
     try {
       const result = await embedPendingChunks(item.id)
@@ -78,6 +78,7 @@ router.post('/query', async (request, response) => {
   if (!query) return response.status(400).json({ error: 'Enter a question to search your library.' })
   if (query.length > 2_000) return response.status(413).json({ error: 'Questions must be 2,000 characters or fewer.' })
 
+  invalidateEmbeddingsForModel(getEmbeddingModel())
   const pendingCount = getPendingEmbeddingCount()
   if (pendingCount > 0) {
     return response.status(409).json({
