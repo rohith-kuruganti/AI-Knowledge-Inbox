@@ -35,4 +35,4 @@ To generate embeddings, copy `server/.env.example` to `server/.env`, add your Op
 - Vite forwards `/api` requests to Express during local development, avoiding extra CORS setup for this single-origin app.
 - SQLite stores notes and extracted page text locally, so saved items survive restarts without an external database service. The URL importer extracts text from HTML; pages that require client-side JavaScript may not import cleanly.
 - Text is split near paragraph or sentence boundaries into chunks targeting 1,600 characters with 240 characters of overlap. This keeps nearby context together, though character counts only approximate model token limits.
-- OpenAI embeddings are stored as JSON vectors beside their chunks. This is easy to inspect and suitable for a small library; a larger collection would benefit from an indexed vector store.
+- OpenAI embeddings are stored as JSON vectors beside their chunks. Semantic search ranks passages with cosine similarity by scanning this small library; a larger collection would benefit from an indexed vector store.

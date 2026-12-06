@@ -79,6 +79,25 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
 .privacy-note { margin: 10px 0 0; color: #929186; font-size: 9px; line-height: 1.45; }
 
 .library-section { width: min(100%, 1080px); margin: 0 auto 66px; }
+.search-section { display: grid; width: min(100%, 1080px); grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.25fr); gap: 20px 60px; margin: 0 auto 70px; padding: 26px 0 30px; border-top: 1px solid #d8d5ca; border-bottom: 1px solid #d8d5ca; }
+.search-heading .eyebrow { margin-bottom: 9px; }
+.search-heading h2 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 29px; font-weight: 500; letter-spacing: -0.035em; }
+.search-heading > p:last-child { max-width: 290px; margin: 12px 0 0; color: #77776d; font-size: 12px; line-height: 1.6; }
+.search-form { align-self: center; }
+.search-form .field-label { display: block; margin-bottom: 8px; }
+.search-input-row { display: flex; gap: 8px; }
+.search-input-row input { min-width: 0; flex: 1; height: 44px; padding: 0 12px; border: 1px solid #dedbcf; border-radius: 2px; outline: none; background: #fffefa; color: #303126; font-size: 12px; }
+.search-input-row input:focus { border-color: #92976c; box-shadow: 0 0 0 3px rgba(146, 151, 108, 0.13); }
+.search-button { min-width: 104px; padding: 0 13px; border: 0; border-radius: 2px; background: #34372b; color: #fffefa; font-size: 11px; }
+.search-button:disabled { cursor: wait; opacity: 0.6; }
+.search-results { grid-column: 1 / -1; display: grid; gap: 9px; }
+.results-caption, .result-meta { color: #858675; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 8px; letter-spacing: 0.08em; }
+.results-caption { margin: 0 0 2px; }
+.result-card { padding: 15px 17px; border: 1px solid #dedbd1; background: rgba(250, 249, 245, 0.78); }
+.result-meta { display: flex; justify-content: space-between; gap: 10px; }
+.result-card h3 { margin: 10px 0 5px; font-family: Georgia, 'Times New Roman', serif; font-size: 17px; font-weight: 500; }
+.result-card p { margin: 0; color: #66675d; font-size: 11px; line-height: 1.6; white-space: pre-wrap; }
+.result-card a { display: inline-block; margin-top: 9px; color: #7b8060; font-size: 10px; }
 .library-heading { padding-bottom: 15px; border-bottom: 1px solid #d8d5ca; }
 .library-actions { display: flex; align-items: center; gap: 12px; }
 .library-heading .eyebrow { margin-bottom: 8px; }
@@ -120,6 +139,8 @@ h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: clamp
   .workspace-intro { grid-template-columns: 1fr; gap: 34px; margin: 54px auto 56px; }
   .composer-card { padding: 22px; }
   .library-section { margin-bottom: 46px; }
+  .search-section { grid-template-columns: 1fr; gap: 22px; margin-bottom: 54px; }
+  .search-results { grid-column: auto; }
   .library-heading { align-items: flex-end; }
 }
 

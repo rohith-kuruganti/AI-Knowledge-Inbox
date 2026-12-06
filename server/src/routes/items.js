@@ -1,8 +1,9 @@
 import { Router } from 'express'
-import { createItem, getItemChunks, getItems } from '../storage/itemRepository.js'
+import { createItem, getItemChunks, getItems, getPendingEmbeddingCount } from '../storage/itemRepository.js'
 import { EmbeddingConfigurationError } from '../services/embeddingService.js'
 import { embedPendingChunks } from '../services/embeddingIndexingService.js'
 import { fetchPageContent, UrlIngestionError } from '../services/urlContentService.js'
+import { searchChunks } from '../services/searchService.js'
 
 const router = Router()
 const MAX_NOTE_LENGTH = 50_000
@@ -65,8 +66,40 @@ router.post('/embeddings/generate', async (_request, response) => {
       level: 'error',
       event: 'embedding_generation_failed',
       errorName: error.name,
+      status: error.status ?? null,
+      errorCode: typeof error.code === 'string' ? error.code : null,
     }))
     return response.status(502).json({ error: 'Embedding generation failed. Check the API key and server logs.' })
+  }
+})
+
+router.post('/query', async (request, response) => {
+  const query = typeof request.body?.query === 'string' ? request.body.query.trim() : ''
+  if (!query) return response.status(400).json({ error: 'Enter a question to search your library.' })
+  if (query.length > 2_000) return response.status(413).json({ error: 'Questions must be 2,000 characters or fewer.' })
+
+  const pendingCount = getPendingEmbeddingCount()
+  if (pendingCount > 0) {
+    return response.status(409).json({
+      error: `${pendingCount} chunks still need embeddings. Generate embeddings from your library, then search again.`,
+    })
+  }
+
+  try {
+    const results = await searchChunks(query)
+    return response.json({ query, results })
+  } catch (error) {
+    if (error instanceof EmbeddingConfigurationError) {
+      return response.status(503).json({ error: error.message })
+    }
+    console.error(JSON.stringify({
+      level: 'error',
+      event: 'semantic_search_failed',
+      errorName: error.name,
+      status: error.status ?? null,
+      errorCode: typeof error.code === 'string' ? error.code : null,
+    }))
+    return response.status(502).json({ error: 'Could not search right now. Check the API key and server logs.' })
   }
 })
 

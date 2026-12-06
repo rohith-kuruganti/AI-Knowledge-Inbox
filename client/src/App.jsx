@@ -19,6 +19,10 @@ function App() {
   const [chunksByItemId, setChunksByItemId] = useState({})
   const [loadingChunksId, setLoadingChunksId] = useState(null)
   const [chunkError, setChunkError] = useState('')
+  const [query, setQuery] = useState('')
+  const [searchResults, setSearchResults] = useState(null)
+  const [isSearching, setIsSearching] = useState(false)
+  const [searchError, setSearchError] = useState('')
   const pendingEmbeddingCount = items.reduce(
     (total, item) => total + Math.max(item.chunkCount - (item.embeddedChunkCount || 0), 0),
     0,
@@ -126,6 +130,29 @@ function App() {
     }
   }
 
+  async function handleSearch(event) {
+    event.preventDefault()
+    setSearchError('')
+    setNotice('')
+    setIsSearching(true)
+    setSearchResults(null)
+
+    try {
+      const response = await fetch('/api/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Could not search your library.')
+      setSearchResults(data.results)
+    } catch (searchError) {
+      setSearchError(searchError.message)
+    } finally {
+      setIsSearching(false)
+    }
+  }
+
   return (
     <main className="page-shell">
       <header className="topbar">
@@ -203,7 +230,7 @@ function App() {
             </label>
           )}
 
-          {error && <p className="form-message error-message" role="alert">{error}</p>}
+          {searchError && <p className="form-message error-message" role="alert">{searchError}</p>}
           {notice && <p className="form-message success-message" role="status">{notice}</p>}
 
           <button className="submit-button" type="submit" disabled={isSaving}>
@@ -214,6 +241,48 @@ function App() {
             With an API key configured, saved chunks are sent to OpenAI to create embeddings.
           </p>
         </form>
+      </section>
+
+      <section className="search-section" aria-labelledby="search-title">
+        <div className="search-heading">
+          <p className="eyebrow">FIND RELATED IDEAS</p>
+          <h2 id="search-title">Search by meaning</h2>
+          <p>We’ll compare your question with each saved passage and bring back the closest matches.</p>
+        </div>
+        <form className="search-form" onSubmit={handleSearch}>
+          <label className="field-label" htmlFor="library-query">YOUR QUESTION</label>
+          <div className="search-input-row">
+            <input
+              id="library-query"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="What did I save about…?"
+              maxLength={2_000}
+              required
+            />
+            <button className="search-button" type="submit" disabled={isSearching || pendingEmbeddingCount > 0}>
+              {isSearching ? 'Searching…' : 'Search'} <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+          {pendingEmbeddingCount > 0 && <p className="field-hint">Generate embeddings in your library before searching.</p>}
+          {error && <p className="form-message error-message" role="alert">{error}</p>}
+        </form>
+        {searchResults && (
+          <div className="search-results" aria-live="polite">
+            <p className="results-caption">{searchResults.length ? `TOP ${searchResults.length} MATCHING PASSAGES` : 'NO MATCHING PASSAGES FOUND'}</p>
+            {searchResults.map((result) => (
+              <article className="result-card" key={result.chunkId}>
+                <div className="result-meta">
+                  <span>{result.type === 'note' ? 'NOTE' : 'WEB PAGE'} · CHUNK {result.chunkIndex + 1}</span>
+                  <span>SIMILARITY {result.similarity.toFixed(3)}</span>
+                </div>
+                <h3>{result.title}</h3>
+                <p>{result.content}</p>
+                {result.sourceUrl && <a href={result.sourceUrl} target="_blank" rel="noreferrer">Open source ↗</a>}
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="library-section" aria-labelledby="library-title">

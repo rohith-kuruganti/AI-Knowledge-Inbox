@@ -43,6 +43,26 @@ const selectChunks = database.prepare(`
 
 const selectItemById = database.prepare('SELECT id FROM items WHERE id = ?')
 
+const selectEmbeddedChunks = database.prepare(`
+  SELECT
+    chunks.id AS chunkId,
+    chunks.chunk_index AS chunkIndex,
+    chunks.content,
+    chunks.embedding_json AS embeddingJson,
+    items.id AS itemId,
+    items.type,
+    items.title,
+    items.source_url AS sourceUrl
+  FROM chunks
+  INNER JOIN items ON items.id = chunks.item_id
+  WHERE chunks.embedding_status = 'ready'
+  ORDER BY items.id ASC, chunks.chunk_index ASC
+`)
+
+const countPendingEmbeddings = database.prepare(`
+  SELECT COUNT(*) AS count FROM chunks WHERE embedding_status != 'ready'
+`)
+
 const createItemTransaction = database.transaction(({ type, title, content, sourceUrl = null }) => {
   const createdAt = new Date().toISOString()
   const result = insertItem.run({ type, title, content, sourceUrl, createdAt })
@@ -116,6 +136,17 @@ export function getPendingChunks(itemId = null) {
       `)
 
   return itemId === null ? query.all() : query.all(itemId)
+}
+
+export function getEmbeddedChunks() {
+  return selectEmbeddedChunks.all().map(({ embeddingJson, ...chunk }) => ({
+    ...chunk,
+    embedding: JSON.parse(embeddingJson),
+  }))
+}
+
+export function getPendingEmbeddingCount() {
+  return countPendingEmbeddings.get().count
 }
 
 const updateEmbedding = database.prepare(`
